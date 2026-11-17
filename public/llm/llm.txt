@@ -109,5 +109,18 @@ JNbot is ideal for:
 
 JNbot transforms the Minecraft experience from manual labor to strategic gameplay, giving players more time to enjoy the creative and competitive aspects of the game while handling the automation behind the scenes.
 
+<!-- jnbot-context-files:start -->
+## JNbot plugin context files
 
-To see the JNbot plugin code API, visit: http://jnbot.netlify.app/llm-all.txt
+Fetch only the files the task needs; types are generated from the app source.
+
+- [Plugin authoring guide](https://jnbot.netlify.app/llm/llm-guide.txt) (~5k tokens): Start here: entrypoints, single-alt vs multi-alt joining, BotMachine, options, examples.
+- [Complete example plugins](https://jnbot.netlify.app/llm/llm-examples.txt) (~2k tokens): Full plugins with option schemas: single-alt BotMachine, multi-alt forEachBot, AI chat, chain action.
+- [Script API](https://jnbot.netlify.app/llm/llm-script-api.txt) (~15k tokens): `require('jnbot')` exports, `script.*`, BotMachine, Bot.join, option schema types.
+- [Bot API](https://jnbot.netlify.app/llm/llm-bot-api.txt) (~5k tokens): The mineflayer bot plus JNbot helpers (windows, items, transfers, movement).
+- [Minecraft client API](https://jnbot.netlify.app/llm/llm-mc-client-api.txt) (~6k tokens): Driving a real Minecraft client launched with the JNbot Client mod.
+- [Minecraft server API](https://jnbot.netlify.app/llm/llm-mc-server-api.txt) (~1k tokens): Managed servers: commands, players, worlds.
+- [Proxy API](https://jnbot.netlify.app/llm/llm-proxy-api.txt) (~5k tokens): ProxyServer, sessions, packet pipelines and proxy plugins.
+- [Brain API](https://jnbot.netlify.app/llm/llm-brain-api.txt) (~4k tokens): Learned bots: record a player, train, run on a bot.
+- [Everything](https://jnbot.netlify.app/llm-all.txt) (~42k tokens): all of the above in one file.
+<!-- jnbot-context-files:end -->
