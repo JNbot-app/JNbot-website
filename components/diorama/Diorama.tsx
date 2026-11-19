@@ -3,7 +3,8 @@
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
-import { ArrowDown, ArrowUpRight, Bot, HardDrive, Network, Pause, Play, Server, Smartphone, SquareCode } from "lucide-react"
+import { ArrowUpRight, Bot, HardDrive, Network, Pause, Play, Server, Smartphone, Square, SquareCode } from "lucide-react"
+import { AccountsPanel, RecorderPanel } from "@/components/app/Panels"
 import type { ScriptName } from "./world"
 import { asset, mainSite } from "@/lib/site"
 
@@ -17,7 +18,7 @@ class SceneBoundary extends Component<{ children: ReactNode; onFailure: () => vo
 }
 
 const SLOTS = [
-  { id: "top", name: "Home", icon: asset("/minecraft/items/wheat.png") },
+  { id: "world", name: "In-game", icon: asset("/minecraft/items/wheat.png") },
   { id: "scripts", name: "Scripts", icon: asset("/minecraft/items/chest.png") },
   { id: "accounts", name: "Accounts", icon: null },
   { id: "replay", name: "Record & replay", icon: asset("/minecraft/items/clock.png") },
@@ -25,13 +26,13 @@ const SLOTS = [
   { id: "more", name: "Everything", icon: asset("/minecraft/items/star.png") },
 ]
 
-const SCRIPT_LIST: { id: ScriptName; name: string; icon: string | null }[] = [
-  { id: "kit", name: "Kit collector", icon: asset("/minecraft/items/chest.png") },
-  { id: "gkit", name: "GKit collector", icon: asset("/minecraft/items/star.png") },
-  { id: "upgrade", name: "GKit upgrader", icon: asset("/minecraft/items/diamond.png") },
-  { id: "afk", name: "AFK", icon: asset("/minecraft/items/clock.png") },
-  { id: "scanner", name: "Alt scanner", icon: null },
-  { id: "books", name: "Book sorter", icon: asset("/minecraft/items/book.png") },
+const SCRIPT_LIST: { id: ScriptName; name: string; line: string; icon: string | null }[] = [
+  { id: "kit", name: "Kit collector", line: "Claims every kit off cooldown", icon: asset("/minecraft/items/chest.png") },
+  { id: "gkit", name: "GKit collector", line: "Never misses a GKit", icon: asset("/minecraft/items/star.png") },
+  { id: "upgrade", name: "GKit upgrader", line: "Upgrades GKits for you", icon: asset("/minecraft/items/diamond.png") },
+  { id: "afk", name: "AFK", line: "Stays online, earns playtime", icon: asset("/minecraft/items/clock.png") },
+  { id: "scanner", name: "Alt scanner", line: "Checks which alts still work", icon: null },
+  { id: "books", name: "Book sorter", line: "Sorts enchanted books", icon: asset("/minecraft/items/book.png") },
 ]
 
 // Same order as FEATURE_TAGS in world.ts: each row lights its tag on the beacon beam.
@@ -187,25 +188,14 @@ export default function Diorama() {
         around a beacon whose beam carries the names of JNbot's other features.
       </p>
 
-      <section id="top" className="station station-home">
+      <section id="world" className="station station-home">
         <div className="wrap station-inner">
           <div className="station-copy">
-            <h1>
-              <span>Let bots do the</span> <span>Minecraft grind.</span>
-            </h1>
-            <p className="lede">Run scripts on all your accounts from one free, open-source desktop app.</p>
-            <div className="actions">
-              <Link href="/download" className="btn btn-primary btn-lg">
-                Download JNbot <ArrowUpRight size={18} />
-              </Link>
-              <button type="button" className="text-link" onClick={() => go("scripts")}>
-                See it work <ArrowDown size={16} />
-              </button>
-            </div>
+            <h2>Real bots. Real servers.</h2>
+            <p className="lede">They join like a player and do the work while you're away.</p>
             <dl className="home-stats">
               <div><dt>9,000,000</dt><dd>bots joined servers</dd></div>
               <div><dt>33,000</dt><dd>accounts</dd></div>
-              <div><dt>Free</dt><dd>Windows · macOS · Linux</dd></div>
             </dl>
           </div>
         </div>
@@ -216,17 +206,31 @@ export default function Diorama() {
           <div className="station-copy">
             <h2>Ready-made scripts.</h2>
             <p className="lede">Pick one. Press start. Walk away.</p>
-            <ul className="tag-list script-list" aria-label="Built-in scripts. Choose one to run it on the island.">
-              {SCRIPT_LIST.map((item) => (
-                <li key={item.id}>
-                  <button type="button" aria-pressed={activeScript === item.id} onClick={() => runScript(item.id)}>
-                    {item.icon ? <img src={item.icon} width={16} height={16} alt="" /> : <span className="tag-face" />}
-                    {item.name}
-                    {activeScript === item.id && <Play className="script-running" size={12} fill="currentColor" aria-hidden="true" />}
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <div className="app-panel script-panel">
+              <div className="app-panel-head">
+                <span>Scripts</span>
+                <small>Tap one to run it</small>
+              </div>
+              <ul aria-label="Built-in scripts. Choose one to run it on the island.">
+                {SCRIPT_LIST.map((item) => {
+                  const on = activeScript === item.id
+                  return (
+                    <li key={item.id}>
+                      <button type="button" aria-pressed={on} onClick={() => runScript(item.id)}>
+                        {item.icon ? <img src={item.icon} width={16} height={16} alt="" /> : <span className="tag-face" />}
+                        <span className="script-name">
+                          <strong>{item.name}</strong>
+                          <small>{item.line}</small>
+                        </span>
+                        <span className="script-action" aria-hidden="true">
+                          {on ? <><Square size={10} fill="currentColor" />Running</> : <><Play size={11} fill="currentColor" />Start</>}
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
           </div>
         </div>
       </section>
@@ -236,6 +240,7 @@ export default function Diorama() {
           <div className="station-copy">
             <h2>Every account. One window.</h2>
             <p className="lede">See who is online and what each bot is doing.</p>
+            <AccountsPanel />
           </div>
         </div>
       </section>
@@ -245,6 +250,7 @@ export default function Diorama() {
           <div className="station-copy">
             <h2>Show it once. It repeats it.</h2>
             <p className="lede">Record what you do in-game. Any bot can replay it.</p>
+            <RecorderPanel />
             <ul className="tag-list legend" aria-label="In the illustration">
               <li><span className="swatch swatch-you" />You walk it</li>
               <li><span className="swatch swatch-bot" />JNbot repeats it</li>
