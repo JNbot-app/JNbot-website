@@ -31,6 +31,10 @@ The main site is [jnbot.netlify.app](https://jnbot.netlify.app), deployed with `
 
 The mirror is built with `NEXT_PUBLIC_BASE_PATH=/JNbot-website`, so use `asset()` from `lib/site.ts` for plain URLs to files in `public/`. The docs and the Netlify redirects in `public/_redirects` do not exist on the mirror, so links to them go through `mainSite()`.
 
+### Marketplace
+
+`/marketplace` and one page per listing are generated at build time from the reviewed shares on `https://share.jnbot.workers.dev/api/market`, together with `sitemap-marketplace.xml`. Rebuild and deploy to pick up newly approved shares; until then `public/_redirects` sends `/marketplace/<id>` to the share page.
+
 ### Deployment build
 
 `build:deploy` expects this repository to be checked out next to [JNbot-desktop](https://github.com/JNbot-app/JNbot-desktop) (as `../app`) and JNbot-docs (as `../docs`). It regenerates the plugin reference in `public/llm/` from the app's types and copies the built docs into `out/docs`. For working on the website itself, `npm run build` is all you need.

@@ -22,6 +22,7 @@ export default function Footer() {
           </div>
           <nav aria-label="Product links">
             <Link href="/download">Download</Link>
+            <Link href="/marketplace">Marketplace</Link>
             <Link href="/join">Connect remotely</Link>
             <a href={mainSite("/docs/")}>Documentation</a>
             <Link href="/faq">Help & FAQ</Link>

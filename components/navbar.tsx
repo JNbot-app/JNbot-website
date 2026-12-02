@@ -4,7 +4,7 @@ import { useState, type AnchorHTMLAttributes, type ReactNode } from "react";
 import { Menu, X, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { asset, GITHUB_ORG, mainSite } from "@/lib/site";
+import { asset, GITHUB_ORG, mainSite, WEB_APP } from "@/lib/site";
 
 type NavItem = {
   name: string;
@@ -16,10 +16,10 @@ type NavItem = {
 const DOCS_HREF = mainSite("/docs/");
 
 const links: NavItem[] = [
-  { name: "Scripts", href: "/#scripts" },
-  { name: "Plugins", href: "/#plugins" },
+  { name: "Marketplace", href: "/marketplace" },
   { name: "Docs", href: DOCS_HREF, external: true },
   { name: "FAQ", href: "/faq" },
+  { name: "Try online", href: WEB_APP, external: true, newTab: true },
   { name: "GitHub", href: GITHUB_ORG, external: true, newTab: true },
 ];
 

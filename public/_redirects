@@ -5,4 +5,7 @@
 /docs/* /docs/index.html 200
 /llm.txt /llm/llm.txt 200
 /llm-all.txt /llm/llm-all.txt 200
+# Built pages win over these rules; shares approved since the last build go to the share page.
+/marketplace/servers/* /marketplace#servers 302
+/marketplace/* https://share.jnbot.workers.dev/s/:splat 302
 /* /index.html 200

@@ -2,69 +2,87 @@
 
 import { useEffect, useRef, useState } from "react"
 import {
-  Bot, ChevronDown, Cloud, Gamepad2, Globe, House, MessageSquare, Minus, Play, Puzzle, Server, Settings, Square,
-  Store, Users, Workflow, X, Zap, type LucideIcon,
+  ArrowLeft, ArrowRight, Banknote, Bell, Bot, Box, ChevronDown, ChevronLeft, ChevronsUpDown, CircleArrowRight,
+  CircleHelp, Clock, Cpu, Ellipsis, FileText, Gift, House, PanelRight, Pause, Play, RotateCw, Server, Settings,
+  Store, X, type LucideIcon,
 } from "lucide-react"
 import Face, { FACES } from "./Face"
 import { asset } from "@/lib/site"
 
 /**
- * The JNbot desktop app, drawn in HTML from the app's own Gold theme and
- * navigation. It is an illustration: nothing in it is focusable.
+ * The JNbot desktop app's dashboard, redrawn in HTML from the app's own
+ * layout (floating sidebar, transparent header, stat cards, script cards,
+ * online bots and active scripts) and its Gold theme. It is an illustration:
+ * nothing in it is focusable.
  */
 
-type NavEntry = { icon: LucideIcon; label: string; active?: boolean } | { group: string }
+type NavEntry = { icon: LucideIcon; label: string; active?: boolean; group?: boolean }
 const NAV: NavEntry[] = [
   { icon: House, label: "Dashboard", active: true },
-  { group: "Botting" },
-  { icon: Users, label: "Accounts" },
-  { icon: Bot, label: "Bot" },
-  { icon: Puzzle, label: "Plugins" },
-  { icon: Zap, label: "Triggers" },
-  { group: "Minecraft" },
-  { icon: Gamepad2, label: "Launcher" },
-  { icon: Server, label: "MC Server" },
-  { icon: MessageSquare, label: "Discord" },
-  { group: "Advanced" },
-  { icon: Workflow, label: "MCP" },
-  { icon: Cloud, label: "Remote" },
-  { icon: Globe, label: "Proxy" },
+  { icon: Bot, label: "Botting", group: true },
+  { icon: Box, label: "Minecraft", group: true },
+  { icon: Server, label: "Advanced", group: true },
   { icon: Store, label: "Marketplace" },
+  { icon: Settings, label: "Settings" },
 ]
 
-type Account = { name: string; face: keyof typeof FACES; doing: string[]; state: "online" | "joining" }
-const BOTS: Account[] = [
-  { name: "OreSeeker", face: "amber", doing: ["Mining diamond ore", "Walking to vein", "Mining iron ore"], state: "online" },
-  { name: "Kit_Kollector", face: "fox", doing: ["Collecting kits", "Opening chest", "Stashing items"], state: "online" },
-  { name: "Afk_Andy", face: "ash", doing: ["AFK in spawn"], state: "online" },
-  { name: "Wheatley", face: "moss", doing: ["Harvesting wheat", "Replanting seeds", "Harvesting wheat"], state: "online" },
-  { name: "Snowfall_22", face: "snow", doing: ["Joining server"], state: "joining" },
+type Tone = "accent" | "gold" | "red" | "green"
+type Stat = { title: string; icon: LucideIcon; tone: Tone; trend: number[] }
+const STATS: Stat[] = [
+  { title: "Account worth", icon: Banknote, tone: "accent", trend: [2, 3, 3, 5, 6, 8] },
+  { title: "Scripts started", icon: FileText, tone: "gold", trend: [4, 6, 5, 8, 7, 10] },
+  { title: "Bots joined", icon: Bot, tone: "red", trend: [3, 5, 4, 6, 9, 8] },
+  { title: "Next cooldown in", icon: Gift, tone: "gold", trend: [] },
+  { title: "Next cooldown", icon: CircleArrowRight, tone: "green", trend: [] },
+  { title: "Online time", icon: Clock, tone: "gold", trend: [5, 4, 6, 7, 6, 9] },
 ]
 
 const SCRIPTS = [
-  { name: "Kit collector", icon: "/minecraft/items/chest.png", bots: 12, speed: 0.9 },
-  { name: "Farm wheat", icon: "/minecraft/items/wheat.png", bots: 4, speed: 0.55 },
-  { name: "Alt scanner", icon: "/minecraft/items/clock.png", bots: 1, speed: 1.4 },
+  { name: "GKit collector", texture: "/minecraft/scene/planks.png", item: "/minecraft/items/chest.png", running: true },
+  { name: "Diamond miner", texture: "/minecraft/scene/diamond_ore.png", item: "/minecraft/diamond_pickaxe.png", running: true },
+  { name: "Wheat farmer", texture: "/minecraft/world/farmland_moist.png", item: "/minecraft/items/wheat.png", running: false },
+  { name: "AFK", texture: "/minecraft/scene/grass_side.png", item: "/minecraft/items/clock.png", running: false },
 ]
 
-const QUICK = [
-  { name: "GKit upgrader", icon: "/minecraft/items/diamond.png", line: "All accounts" },
-  { name: "AFK", icon: "/minecraft/items/clock.png", line: "6 accounts" },
-  { name: "Book sorter", icon: "/minecraft/items/book.png", line: "BookBot" },
-  { name: "Mine diamonds", icon: "/minecraft/diamond_pickaxe.png", line: "Plugin · OreSeeker" },
+type Account = { name: string; face: keyof typeof FACES; script: string; queued?: boolean }
+const BOTS: Account[] = [
+  { name: "OreSeeker", face: "amber", script: "Diamond miner" },
+  { name: "Kit_Kollector", face: "fox", script: "GKit collector" },
+  { name: "Wheatley", face: "moss", script: "Wheat farmer" },
+  { name: "Afk_Andy", face: "ash", script: "AFK" },
+  { name: "Snowfall_22", face: "snow", script: "GKit collector", queued: true },
 ]
 
-const LOG = [
-  ["Kit_Kollector", "Collected kit Daily"],
-  ["OreSeeker", "Found 4 diamond ore"],
-  ["Wheatley", "Harvested 64 wheat"],
-  ["Snowfall_22", "Joined play.blockvale.net"],
-  ["Kit_Kollector", "Collected kit Weekly"],
-  ["Afk_Andy", "Still online · 6h 12m"],
+const ACTIVE = [
+  {
+    name: "GKit collector",
+    preset: "Daily kits",
+    total: 24,
+    speed: 0.5,
+    actions: ["Kit_Kollector · collected kit Daily", "Kit_Kollector · stashing items", "Snowfall_22 · opening /gkit"],
+  },
+  {
+    name: "Diamond miner",
+    preset: "Branch mine",
+    total: 64,
+    speed: 1.1,
+    actions: ["OreSeeker · mining diamond ore", "OreSeeker · walking to vein", "OreSeeker · placing torch"],
+  },
 ]
 
 const pad = (n: number) => String(n).padStart(2, "0")
-const clock = (s: number) => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`
+const euro = new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 })
+
+function Sparkline({ values }: { values: number[] }) {
+  const max = Math.max(...values)
+  const pts = values.map((v, i) => `${(i / (values.length - 1)) * 100},${22 - (v / max) * 18}`).join(" ")
+  return (
+    <svg className="aw-spark" viewBox="0 0 100 24" preserveAspectRatio="none">
+      <polyline points={`0,24 ${pts} 100,24`} className="aw-spark-fill" />
+      <polyline points={pts} className="aw-spark-line" />
+    </svg>
+  )
+}
 
 export default function AppWindow() {
   const root = useRef<HTMLDivElement>(null)
@@ -81,137 +99,160 @@ export default function AppWindow() {
     return () => { window.clearInterval(timer); observer.disconnect() }
   }, [])
 
-  const online = 18 + (Math.floor(tick / 7) % 2)
-  const kits = 214 + Math.floor(tick / 3)
   const nextKit = 252 - (tick % 252)
-  const playtime = 6 * 3600 + 41 * 60 + tick
-  const step = Math.floor(tick / 3)
-  const log = Array.from({ length: 3 }, (_, i) => ({ id: step + i, entry: LOG[(step + i) % LOG.length] }))
+  const online = 6 * 3600 + 41 * 60 + tick
+  const values: [string, string][] = [
+    [euro.format(1240 + Math.floor(tick / 9) * 15), "+€185 this week"],
+    [String(312 + Math.floor(tick / 6)), "+41 this week"],
+    ["1,086", "+96 this week"],
+    [`${pad(Math.floor(nextKit / 60))}:${pad(nextKit % 60)}`, "GKit · Kit_Kollector"],
+    ["Ready!", "3 of 7 ready"],
+    [`${Math.floor(online / 3600)}h ${pad(Math.floor(online / 60) % 60)}m`, "+38h this week"],
+  ]
+  const queuedIn = 9 - (tick % 10)
 
   return (
     <div
       ref={root}
       className="app-window"
       role="img"
-      aria-label="The JNbot desktop app: a dashboard with online bots, running scripts and a live log."
+      aria-label="The JNbot desktop app: a dashboard with stats, scripts, online bots and active scripts."
     >
       <div className="aw-inner" aria-hidden="true">
-        <div className="aw-titlebar">
-          <span className="aw-brand">
-            <img src={asset("/icon.png")} width={18} height={18} alt="" />
-            JNbot
-          </span>
+        <aside className="aw-sider">
+          <span className="aw-lights"><i /><i /><i /></span>
           <span className="aw-profile">
-            <span className="aw-dot" />
-            Survival · play.blockvale.net
-            <ChevronDown size={13} />
-          </span>
-          <span className="aw-controls">
-            <Minus size={14} />
-            <Square size={11} />
-            <X size={14} />
-          </span>
-        </div>
-
-        <div className="aw-body">
-          <nav className="aw-nav">
-            {NAV.map((entry, i) =>
-              "group" in entry ? (
-                <span key={i} className="aw-group">{entry.group}</span>
-              ) : (
-                <span key={i} className="aw-link" data-active={entry.active ? "" : undefined}>
-                  <entry.icon size={16} />
-                  <span>{entry.label}</span>
-                </span>
-              ),
-            )}
-            <span className="aw-link aw-settings">
-              <Settings size={16} />
-              <span>Settings</span>
+            <span className="aw-avatar"><img src={asset("/minecraft/items/star.png")} width={18} height={18} alt="" /></span>
+            <span className="aw-who">
+              <strong>Blockvale</strong>
+              <small>2 scripts</small>
             </span>
+            <ChevronsUpDown size={14} className="aw-tertiary" />
+          </span>
+          <nav className="aw-menu">
+            {NAV.map((entry) => (
+              <span key={entry.label} className="aw-item" data-active={entry.active ? "" : undefined}>
+                <entry.icon size={16} />
+                <span className="aw-label">{entry.label}</span>
+                {entry.group && <ChevronDown size={12} className="aw-arrow" />}
+              </span>
+            ))}
           </nav>
+          <span className="aw-trigger"><ChevronLeft size={14} /></span>
+        </aside>
 
-          <div className="aw-main">
+        <div className="aw-content">
+          <header className="aw-header">
+            <span className="aw-round"><CircleHelp size={15} /></span>
+            <span className="aw-pill">
+              <span><Bell size={14} /><i className="aw-badge" /></span>
+              <span><Ellipsis size={15} /></span>
+            </span>
+            <span className="aw-round"><PanelRight size={15} /></span>
+          </header>
+
+          <div className="aw-page">
             <div className="aw-stats">
-              <div className="aw-stat">
-                <span>Online bots</span>
-                <strong>{online}<small> / 24</small></strong>
-              </div>
-              <div className="aw-stat">
-                <span>Kits collected today</span>
-                <strong>{kits}</strong>
-              </div>
-              <div className="aw-stat">
-                <span>Next GKit</span>
-                <strong className="aw-amber">{clock(nextKit)}</strong>
-              </div>
-              <div className="aw-stat">
-                <span>Playtime today</span>
-                <strong>{Math.floor(playtime / 3600)}h {pad(Math.floor(playtime / 60) % 60)}m</strong>
-              </div>
-            </div>
-
-            <div className="aw-quick">
-              {QUICK.map((q) => (
-                <div key={q.name} className="aw-tile">
-                  <img src={asset(q.icon)} width={22} height={22} alt="" />
-                  <span className="aw-who">
-                    <strong>{q.name}</strong>
-                    <small>{q.line}</small>
+              {STATS.map((s, i) => (
+                <div key={s.title} className="aw-card aw-stat" data-tone={s.tone}>
+                  <span className="aw-stat-title">
+                    <span className="aw-stat-icon"><s.icon size={15} /></span>
+                    {s.title}
                   </span>
-                  <span className="aw-play"><Play size={11} fill="currentColor" /></span>
+                  <strong>{values[i][0]}</strong>
+                  <small>{values[i][1]}</small>
+                  <span className="aw-stat-foot">
+                    {s.trend.length ? <Sparkline values={s.trend} /> : i === 3 ? (
+                      <span className="aw-progress"><span style={{ transform: `scaleX(${1 - nextKit / 252})` }} /></span>
+                    ) : null}
+                  </span>
                 </div>
               ))}
             </div>
 
+            <h3 className="aw-heading">Scripts</h3>
+            <div className="aw-scripts">
+              {SCRIPTS.map((s) => (
+                <div key={s.name} className="aw-script">
+                  <span className="aw-script-image" style={{ backgroundImage: `url(${asset(s.texture)})` }} />
+                  <img className="aw-script-item" src={asset(s.item)} width={44} height={44} alt="" />
+                  <span className="aw-script-overlay">
+                    <strong>{s.name}</strong>
+                    <span className="aw-script-buttons">
+                      {s.running ? (
+                        <span className="aw-btn aw-btn-danger"><X size={12} /> Stop</span>
+                      ) : (
+                        <span className="aw-btn">Run</span>
+                      )}
+                      <Settings size={14} className="aw-script-settings" />
+                    </span>
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <hr className="aw-divider" />
+
             <div className="aw-panels">
-              <section className="aw-panel">
-                <h3>Active bots</h3>
+              <section className="aw-card aw-panel">
+                <h4><Cpu size={18} /> Online bots</h4>
                 <ul className="aw-bots">
-                  {BOTS.map((bot, i) => {
-                    const joining = bot.state === "joining" && tick % 8 < 5
-                    const doing = joining ? "Joining server" : bot.doing[Math.floor((tick + i * 2) / 4) % bot.doing.length]
-                    return (
-                      <li key={bot.name}>
-                        <Face face={bot.face} size={26} />
-                        <span className="aw-who">
-                          <strong>{bot.name}</strong>
-                          <small>{bot.state === "joining" && !joining ? "AFK in spawn" : doing}</small>
-                        </span>
-                        <span className="aw-state" data-state={joining ? "joining" : "online"}>
-                          {joining ? "Joining" : "Online"}
-                        </span>
-                      </li>
-                    )
-                  })}
+                  {BOTS.map((bot) => (
+                    <li key={bot.name} data-state={bot.queued ? "queued" : "online"}>
+                      <span className="aw-face">
+                        <Face face={bot.face} size={32} />
+                        <i />
+                      </span>
+                      <span className="aw-who">
+                        <strong>{bot.name}</strong>
+                        <small>
+                          {bot.queued ? <><Clock size={11} /> queued · joins in {queuedIn}s</> : bot.script}
+                        </small>
+                      </span>
+                      <span className="aw-actions">
+                        <Pause size={13} />
+                        <RotateCw size={13} />
+                        <X size={13} className="aw-danger" />
+                      </span>
+                    </li>
+                  ))}
                 </ul>
               </section>
 
-              <section className="aw-panel">
-                <h3>Running scripts</h3>
-                <ul className="aw-scripts">
-                  {SCRIPTS.map((s, i) => {
-                    const done = ((tick * s.speed * 7 + i * 31) % 100) / 100
+              <section className="aw-card aw-panel">
+                <h4><Play size={18} /> Active scripts</h4>
+                <ul className="aw-active">
+                  {ACTIVE.map((s, i) => {
+                    const current = Math.floor((tick * s.speed + i * 13) % s.total) + 1
+                    const percent = Math.round((current / s.total) * 100)
+                    const eta = Math.max(1, Math.round(((s.total - current) * 6) / s.speed))
                     return (
                       <li key={s.name}>
-                        <img src={asset(s.icon)} width={20} height={20} alt="" />
-                        <span className="aw-who">
-                          <strong>{s.name}</strong>
-                          <small>{s.bots} {s.bots === 1 ? "bot" : "bots"}</small>
+                        <span className="aw-active-main">
+                          <span className="aw-active-title">
+                            <strong>{s.name}</strong>
+                            <span className="aw-status"><i /> Running</span>
+                            <span className="aw-tag">{s.preset}</span>
+                          </span>
+                          <small>{s.actions[Math.floor(tick / 4) % s.actions.length]}</small>
+                          <span className="aw-progress"><span style={{ transform: `scaleX(${current / s.total})` }} /></span>
+                          <span className="aw-progress-meta">
+                            <b>{percent}%</b> {current} / {s.total}
+                            <em><Clock size={10} /> {eta >= 60 ? `${Math.floor(eta / 60)}m ${eta % 60}s` : `${eta}s`} left</em>
+                          </span>
                         </span>
-                        <span className="aw-bar"><span style={{ transform: `scaleX(${0.06 + done * 0.94})` }} /></span>
-                        <span className="aw-stop"><Square size={9} fill="currentColor" /></span>
+                        <span className="aw-actions">
+                          <ArrowLeft size={13} />
+                          <ArrowRight size={13} />
+                          <Pause size={13} />
+                          <RotateCw size={13} />
+                          <i className="aw-sep" />
+                          <X size={13} className="aw-danger" />
+                        </span>
                       </li>
                     )
                   })}
                 </ul>
-                <div className="aw-log">
-                  {log.map(({ id, entry: [who, line] }) => (
-                    <p key={id}>
-                      <span>{who}</span> {line}
-                    </p>
-                  ))}
-                </div>
               </section>
             </div>
           </div>
